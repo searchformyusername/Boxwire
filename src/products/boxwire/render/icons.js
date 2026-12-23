@@ -58,7 +58,7 @@ const ellipseD = (cx, cy, rx, ry) => `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${2 * 
 
 function toPathD([tag, a]) {
   switch (tag) {
-    case 'path': return a.d
+    case 'path': return a.d[0] === 'm' ? 'M0 0' + a.d : a.d // joined to other parts, a leading `m` would start where the last one ended
     case 'circle': return ellipseD(n(a.cx), n(a.cy), n(a.r), n(a.r))
     case 'ellipse': return ellipseD(n(a.cx), n(a.cy), n(a.rx), n(a.ry))
     case 'line': return `M${a.x1} ${a.y1}L${a.x2} ${a.y2}`

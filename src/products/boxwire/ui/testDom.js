@@ -343,13 +343,13 @@ class Document extends Element {
 
 /** Install a fresh document and window on globalThis; returns { document, window, restore }. */
 export function installDom({ width = 1280, height = 800 } = {}) {
-  const keys = ['document', 'window', 'navigator', 'HTMLElement', 'HTMLIFrameElement', 'Element', 'Node', 'Event', 'requestAnimationFrame', 'cancelAnimationFrame', 'getComputedStyle', 'matchMedia', 'ResizeObserver', 'devicePixelRatio', 'innerWidth', 'innerHeight', 'addEventListener', 'removeEventListener', 'dispatchEvent', '_fire', 'IS_REACT_ACT_ENVIRONMENT']
+  const keys = ['document', 'window', 'navigator', 'HTMLElement', 'HTMLIFrameElement', 'Element', 'Node', 'Event', 'requestAnimationFrame', 'cancelAnimationFrame', 'getComputedStyle', 'matchMedia', 'ResizeObserver', 'devicePixelRatio', 'innerWidth', 'innerHeight', 'location', 'addEventListener', 'removeEventListener', 'dispatchEvent', '_fire', 'IS_REACT_ACT_ENVIRONMENT']
   const saved = Object.fromEntries(keys.map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]))
   const document = new Document()
   const win = new Target()
   document.defaultView = globalThis // React reads the window through ownerDocument.defaultView
   const set = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true })
-  Object.assign(win, { document, innerWidth: width, innerHeight: height, devicePixelRatio: 1, location: { href: 'http://test.invalid/products/boxwire', origin: 'http://test.invalid' } })
+  Object.assign(win, { document, innerWidth: width, innerHeight: height, devicePixelRatio: 1, location: { href: 'http://test.invalid/products/boxwire', origin: 'http://test.invalid', hash: '' } })
   set('document', document)
   set('window', globalThis)
   set('HTMLElement', Element)
@@ -357,6 +357,7 @@ export function installDom({ width = 1280, height = 800 } = {}) {
   set('Element', Element)
   set('Node', Node)
   set('Event', Ev)
+  set('location', win.location)
   set('innerWidth', width)
   set('innerHeight', height)
   set('devicePixelRatio', 1)

@@ -6,6 +6,8 @@ import { buildTemplate } from './templates.js'
 import { uid } from './core/elements.js'
 import { union } from './core/geometry.js'
 import { diagramPaste, fileTooLarge, parseImport } from './author/import.js'
+import { isLink, readLink } from './author/link.js'
+import { clearMeasureCache, fontOf } from './core/text.js'
 import { deleteBoard, lastBoardId, listBoards, loadBoard, rememberBoard, saveBoard } from './core/persist.js'
 import { downloadBlob, safeName } from './export/frame.js'
 import { createAutosaver } from './editor/autosave.js'
@@ -51,6 +53,27 @@ function readTheme() {
     return 'light'
   }
 }
+
+/** Resolves once text can be measured in Boxwire's fonts (a link opens on a page that has only just started), or after 3 s. */
+const fontsReady = () => Promise.race([
+  new Promise((resolve) => setTimeout(resolve, 3000)),
+  (async () => {
+    const css = document.querySelector(`link[href="${FONT_HREF}"]`)
+    if (css && !css.sheet) await new Promise((resolve) => { css.onload = css.onerror = resolve })
+    await Promise.all([fontOf(16, 'sans'), fontOf(14, 'mono')].map((f) => document.fonts.load(f)))
+    clearMeasureCache()
+  })().catch(() => {}),
+])
+
+/** The diagram in the page's address, when it was opened from a diagram link. */
+const linkedDiagram = async () => {
+  const { hash } = window.location
+  if (!isLink(hash)) return null
+  await fontsReady()
+  return readLink(hash)
+}
+/** Takes the link out of the address, so a reload opens the board as it is now rather than the link again. */
+const clearLink = () => window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
 
 const newMeta = (name = 'Untitled board') => ({ id: uid(), name, createdAt: Date.now(), updatedAt: Date.now() })
 
@@ -172,13 +195,30 @@ export default function Boxwire() {
 
   const refreshBoards = useCallback(() => listBoards().then(setBoards, () => setBoards([])), [])
 
+  /** Opens a link's diagram: the board it became last time while that is unchanged, else a new one. */
+  const startLinked = useCallback(async (linked, list) => {
+    const same = list.find((b) => b.source === linked.source)
+    const kept = same && await loadBoard(same.id).catch(() => null)
+    const ed = kept
+      ? start(kept.meta, kept.board, { warning: kept.warning })
+      : start({ ...newMeta(linked.name), source: linked.source }, linked.board, { fresh: true })
+    if (linked.warnings.length) setReport({ ...linked, source: 'this link' })
+    else if (!kept?.warning) ed.toast(kept ? `Opened “${kept.meta.name}” from your boards.` : `Opened “${linked.name}” as a new board.`)
+  }, [start])
+
   useEffect(() => {
     let cancelled = false
     ;(async () => {
+      const linked = await linkedDiagram()
+      if (cancelled) return
+      if (linked) clearLink()
+      if (linked?.errors.length) setReport({ ...linked, source: 'this link' })
+      const diagram = linked?.errors.length ? null : linked
       try {
         const list = await listBoards()
         if (cancelled) return
         setBoards(list)
+        if (diagram) return await startLinked(diagram, list)
         const id = lastBoardId()
         const target = list.find((b) => b.id === id) ?? list[0]
         if (target) {
@@ -188,7 +228,7 @@ export default function Boxwire() {
         }
       } catch (err) {
         if (cancelled) return
-        const ed = start(newMeta(), null)
+        const ed = diagram ? start({ ...newMeta(diagram.name), source: diagram.source }, diagram.board) : start(newMeta(), null)
         ed.toast(`${err.message} Your work stays in this tab; use Export → Board file to keep it.`, 'error')
         return
       }
@@ -197,7 +237,7 @@ export default function Boxwire() {
     return () => {
       cancelled = true
     }
-  }, [start])
+  }, [start, startLinked])
 
   useEffect(() => {
     if (session) session.metaRef.current = meta
@@ -250,6 +290,19 @@ export default function Boxwire() {
       if (document.activeElement === document.body) document.querySelector('.bw-canvas')?.focus({ preventScroll: true })
     }, 50)
   }, [flush, refreshBoards, editor])
+
+  // a link followed (or pasted into the address bar) while Boxwire is already open doesn't reload the page
+  useEffect(() => {
+    const onHash = async () => {
+      const linked = await linkedDiagram()
+      if (!linked) return
+      clearLink()
+      if (linked.errors.length) return setReport({ ...linked, source: 'this link' })
+      switchTo(async () => startLinked(linked, await listBoards().catch(() => [])))
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [switchTo, startLinked])
 
   const actions = useMemo(() => ({
     rename(name) {

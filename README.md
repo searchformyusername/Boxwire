@@ -13,4 +13,6 @@ npm run dev
 
 Open the local URL printed by Vite. `npm run build` creates the static site in `dist`; `npm run preview` serves it locally. Static hosts need an SPA fallback to `index.html` for direct links to `/products/boxwire`.
 
+To check diagram files and draw them as SVGs without opening the app, run `node scripts/boxwire-render.mjs FILE...`. It also prints a link that opens each diagram, and needs Google Chrome.
+
 Run `npm test` for the test suite. `npm run test:browser` also checks the app in Chrome (set `CHROME` if it is installed outside the default macOS path). With the dev server running, use `npm run test:storage -- http://localhost:5173` to check browser storage.

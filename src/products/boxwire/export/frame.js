@@ -42,7 +42,7 @@ export function createFrameRenderer() {
       ctx.textBaseline = 'bottom'
       ctx.fillStyle = theme.muted
       ctx.globalAlpha = 0.75
-      ctx.fillText('Boxwire · gitreset.dev', width - size, height - size * 0.8)
+      ctx.fillText('Boxwire · Kushal Dhakla', width - size, height - size * 0.8)
       ctx.globalAlpha = 1
     }
   }

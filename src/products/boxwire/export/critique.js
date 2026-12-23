@@ -9,7 +9,7 @@ import { rubricDefinition, scoreBoard } from '../review/rubric.js'
 import { formatInterval } from '../review/capacity.js'
 import { rate } from '../review/units.js'
 
-export const GUIDE = 'https://gitreset.dev/products/boxwire/llm.md'
+export const GUIDE = 'https://www.kushaldhakla.com/products/boxwire/llm.md'
 
 export async function buildCritique({ name, doc, history, practice = null, problem = null, now = Date.now() }) {
   const review = reviewDoc(doc)

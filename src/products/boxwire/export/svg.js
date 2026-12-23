@@ -7,7 +7,7 @@ import { THEMES } from '../render/theme.js'
 import { createSvgContext } from '../render/svgContext.js'
 import { FONTS, measureText } from '../core/text.js'
 
-// Same stylesheet Boxwire.jsx loads; index.html's Google Fonts link (IBM Plex Mono) is picked up from the page.
+// Same stylesheet Boxwire.jsx loads; IBM Plex Mono comes from the site's own stylesheet (pageFaces).
 const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;650;700&display=swap'
 const familyOf = (key) => FONTS[key].split(',')[0].trim().replace(/^["']|["']$/g, '')
 const FAMILIES = new Set(Object.keys(FONTS).map(familyOf))
@@ -49,7 +49,24 @@ async function dataUrl(res) {
   const bytes = new Uint8Array(await res.arrayBuffer())
   let bin = ''
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-  return `data:${res.headers.get('content-type') || 'font/woff2'};base64,${btoa(bin)}`
+  return `data:font/woff2;base64,${btoa(bin)}`
+}
+
+/** The @font-face rules in the page's own stylesheets, with absolute URLs. */
+function pageFaces() {
+  const faces = []
+  for (const sheet of document.styleSheets) {
+    let rules
+    try {
+      rules = sheet.cssRules
+    } catch {
+      continue // a stylesheet from another origin can't be read
+    }
+    for (const { cssText } of rules) {
+      if (cssText.startsWith('@font-face')) faces.push(cssText.replace(/url\(\s*['"]?([^)'"]+)['"]?\s*\)/, (_, url) => `url("${new URL(url, sheet.href ?? document.baseURI)}")`))
+    }
+  }
+  return faces.join('\n')
 }
 
 function inRange(range, text) {
@@ -79,8 +96,7 @@ export function docFamilies(doc) {
 export async function embedFontCss(text, families = FAMILIES) {
   if (!text || typeof document === 'undefined') return ''
   try {
-    const hrefs = new Set([FONT_HREF, ...Array.from(document.querySelectorAll('link[rel="stylesheet"][href^="https://fonts.googleapis.com/"]'), (l) => l.href)])
-    const sheets = await Promise.all([...hrefs].map((h) => fetchOnce(cssCache, h, (r) => r.text()).catch(() => '')))
+    const sheets = [await fetchOnce(cssCache, FONT_HREF, (r) => r.text()).catch(() => ''), pageFaces()]
     const faces = new Map()
     for (const css of sheets) {
       for (const [rule] of css.matchAll(/@font-face\s*\{[^}]*\}/g)) {

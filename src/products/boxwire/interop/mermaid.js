@@ -24,6 +24,8 @@ const SHAPES = [
   ['{', '}', 'decision', null],
   ['>', ']', 'box', 'asymmetric (flag) shape drawn as a plain box'],
 ]
+const SUBGRAPH = /^subgraph\s+(?:"([^"]*)"|([^\s[]+)\s*(?:\[(.*)\])?|(.*))\s*$/
+const NOT_NESTED = 'zones do not nest: it is drawn as its own zone, not inside its parent'
 const DIRECTIONS = { TB: 'TB', TD: 'TB', LR: 'LR', BT: 'TB', RL: 'LR' }
 const ID = /[A-Za-z0-9_$\u00A0-\uFFFF]+(?:-(?=[A-Za-z0-9_$\u00A0-\uFFFF])[A-Za-z0-9_$\u00A0-\uFFFF]+)*/y
 const UNSUPPORTED = {
@@ -97,6 +99,8 @@ export function parseMermaid(text) {
   let name, direction = 'TB', header = false
 
   const lines = text.replace(/\r\n?/g, '\n').split('\n')
+  // known up front, because a link may name a subgraph that is written further down
+  const subgraphIds = new Set(lines.flatMap((l) => statements(l.split('%%')[0])).map((st) => SUBGRAPH.exec(st)?.[2]).filter(Boolean))
   let i = 0
   // frontmatter: --- … ---
   if (lines[0]?.trim() === '---') {
@@ -178,7 +182,8 @@ export function parseMermaid(text) {
       }
       return [raw, p]
     }
-    node(raw, line)
+    if (!subgraphIds.has(raw)) node(raw, line)
+    else if (stack.length && !stack.some((k) => zones.get(k).raw === raw)) report.add('approximated', line, 'nested subgraph', NOT_NESTED)
     if (s.startsWith(':::', p)) {
       ID.lastIndex = p + 3
       const c = ID.exec(s)
@@ -297,12 +302,12 @@ export function parseMermaid(text) {
     for (const st of statements(t)) {
       const word = /^(\w+)/.exec(st)?.[1]
       if (word === 'subgraph') {
-        const m = /^subgraph\s+(?:"([^"]*)"|([^\s[]+)\s*(?:\[(.*)\])?|(.*))\s*$/.exec(st)
+        const m = SUBGRAPH.exec(st)
         const key = `sg${zones.size}`
         const raw = m?.[2] ?? null
         const title = m?.[1] ?? m?.[3] ?? m?.[4] ?? raw ?? ''
         zones.set(key, { raw, title: cleanLabel(title.length ? title : raw ?? '', report, line), members: new Set(), line, parent: stack[stack.length - 1] ?? null })
-        if (stack.length) report.add('approximated', line, 'nested subgraph', 'zones do not nest: it is drawn as its own zone, not inside its parent')
+        if (stack.length) report.add('approximated', line, 'nested subgraph', NOT_NESTED)
         stack.push(key)
         continue
       }
