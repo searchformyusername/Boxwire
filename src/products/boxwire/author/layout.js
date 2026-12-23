@@ -35,6 +35,36 @@ export function layeredLayout(nodes, edges, opts = {}) {
   return at
 }
 
+/**
+ * layeredLayout for nodes in groups that share no node: each group is laid out by itself, then placed as one box
+ * among the other groups and nodes. groups: [{ id, contains, padding, top }], `top` being the room its title
+ * needs above the padding. An edge may name a group.
+ */
+export function groupedLayout(nodes, edges, groups, opts = {}) {
+  const home = new Map(groups.flatMap((g) => [g.id, ...g.contains].map((id) => [id, g])))
+  const layout = (list, links) => {
+    const ids = new Set(list.map((n) => n.id))
+    return layeredLayout(list, links.filter((e) => ids.has(e.from) && ids.has(e.to)), { ...opts, minRank: new Map([...(opts.minRank ?? [])].filter(([id]) => ids.has(id))) })
+  }
+  const inner = new Map(), boxes = new Map()
+  for (const n of nodes) {
+    const g = home.get(n.id)
+    if (!g) boxes.set(n.id, n)
+    else if (!boxes.has(g.id)) {
+      const members = nodes.filter((m) => home.get(m.id) === g), at = layout(members, edges)
+      const x = Math.min(...members.map((m) => at.get(m.id).x)) - g.padding, y = Math.min(...members.map((m) => at.get(m.id).y)) - g.padding - g.top
+      boxes.set(g.id, { id: g.id, w: Math.max(...members.map((m) => at.get(m.id).x + m.w)) + g.padding - x, h: Math.max(...members.map((m) => at.get(m.id).y + m.h)) + g.padding - y })
+      for (const [id, p] of at) inner.set(id, { x: p.x - x, y: p.y - y })
+    }
+  }
+  const box = (id) => home.get(id)?.id ?? id
+  const outer = layout([...boxes.values()], edges.map((e) => ({ from: box(e.from), to: box(e.to) })))
+  return new Map(nodes.map(({ id }) => {
+    const { x, y } = outer.get(box(id)), p = inner.get(id) ?? { x: 0, y: 0 }
+    return [id, { x: x + p.x, y: y + p.y }]
+  }))
+}
+
 /** Room between the drawing and the band of unconnected nodes: a frame's padding and title fit in it. */
 const BAND_GAP = 150
 
