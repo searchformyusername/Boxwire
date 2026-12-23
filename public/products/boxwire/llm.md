@@ -16,6 +16,16 @@ Boxwire (https://www.kushaldhakla.com/products/boxwire) is a browser whiteboard 
 
 If anything is wrong, Boxwire shows a list of problems with JSON paths (for example `nodes[3].kind: unknown kind "servce". Did you mean "service"?`) and a **Copy problems** button. When the user pastes that list back to you, fix exactly those paths. A file with any error imports nothing; warnings mean the named fields were ignored.
 
+## Getting a picture of it
+
+In Boxwire, **Export → SVG (vector)** or **PNG** saves the open board as a picture. With a checkout of Boxwire's repository you can do it without opening the app (it needs Node and Google Chrome):
+
+```bash
+node scripts/boxwire-render.mjs docs/checkout.boxwire-diagram.json
+```
+
+It checks the file as Boxwire would and prints any problems with their paths, writes `docs/checkout.light.svg` and `docs/checkout.dark.svg`, and prints the link that opens the diagram. It takes several files at once; if any has an error it writes nothing. For a GitHub README add `--paper '#ffffff,#0d1117'`, GitHub's own page colours, so the picture has no visible edge. `--link-only` skips the pictures and needs no Chrome, but can't see problems that depend on the size of the text.
+
 ## Rules that matter most
 
 - Output a single JSON object. Boxwire also reads `//` and `/* */` comments and trailing commas (the source files reviewed in [Change review](#change-review) keep them), but plain JSON is the safest answer.
