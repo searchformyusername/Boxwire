@@ -7,7 +7,7 @@ import { uid } from './core/elements.js'
 import { union } from './core/geometry.js'
 import { diagramPaste, fileTooLarge, parseImport } from './author/import.js'
 import { isLink, readLink } from './author/link.js'
-import { FONTS, clearMeasureCache } from './core/text.js'
+import { clearMeasureCache, fontOf } from './core/text.js'
 import { deleteBoard, lastBoardId, listBoards, loadBoard, rememberBoard, saveBoard } from './core/persist.js'
 import { downloadBlob, safeName } from './export/frame.js'
 import { createAutosaver } from './editor/autosave.js'
@@ -60,7 +60,7 @@ const fontsReady = () => Promise.race([
   (async () => {
     const css = document.querySelector(`link[href="${FONT_HREF}"]`)
     if (css && !css.sheet) await new Promise((resolve) => { css.onload = css.onerror = resolve })
-    await Promise.all([`500 16px ${FONTS.sans}`, `400 14px ${FONTS.mono}`].map((f) => document.fonts.load(f)))
+    await Promise.all([fontOf(16, 'sans'), fontOf(14, 'mono')].map((f) => document.fonts.load(f)))
     clearMeasureCache()
   })().catch(() => {}),
 ])
