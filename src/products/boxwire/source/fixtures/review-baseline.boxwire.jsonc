@@ -3,7 +3,7 @@
    is pinned from the "positions" block at the end, so a drag there never
    touches the model above it. */
 {
-  "$schema": "https://gitreset.dev/products/boxwire/schema.json",
+  "$schema": "https://www.kushaldhakla.com/products/boxwire/schema.json",
   "format": "boxwire-diagram",
   "version": 1,
   "name": "Checkout platform",

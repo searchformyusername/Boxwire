@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://gitreset.dev/products/boxwire/schema.json",
+  "$id": "https://www.kushaldhakla.com/products/boxwire/schema.json",
   "title": "Boxwire diagram (authoring format v1)",
-  "description": "A diagram an LLM or a person can write by hand. Import it in Boxwire (Boards menu → Open file, or paste it onto the canvas). Guide: https://gitreset.dev/products/boxwire/llm.md. This schema is the strict single-object check; Boxwire additionally checks references, unique ids, content size and element totals, and treats unknown fields as warnings. Source files may also contain // and /* */ comments and trailing commas (JSONC); this schema describes the value once those are removed.",
+  "description": "A diagram an LLM or a person can write by hand. Import it in Boxwire (Boards menu → Open file, or paste it onto the canvas). Guide: https://www.kushaldhakla.com/products/boxwire/llm.md. This schema is the strict single-object check; Boxwire additionally checks references, unique ids, content size and element totals, and treats unknown fields as warnings. Source files may also contain // and /* */ comments and trailing commas (JSONC); this schema describes the value once those are removed.",
   "type": "object",
   "required": [
     "format",

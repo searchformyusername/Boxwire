@@ -1,5 +1,5 @@
 {
-  "$schema": "https://gitreset.dev/products/boxwire/schema.json",
+  "$schema": "https://www.kushaldhakla.com/products/boxwire/schema.json",
   "format": "boxwire-diagram",
   "version": 1,
   "name": "Rate limiter, annotated",

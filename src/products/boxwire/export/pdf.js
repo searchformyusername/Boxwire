@@ -55,7 +55,7 @@ export async function exportPdf(editor, { theme = 'light', title = 'Boxwire boar
       await svg2pdf(host.firstElementChild, pdf, { x: 0, y: 0, width, height })
       host.innerHTML = ''
     }
-    pdf.setProperties({ title, creator: 'Boxwire · gitreset.dev' })
+    pdf.setProperties({ title, creator: 'Boxwire · Kushal Dhakla' })
     return { blob: pdf.output('blob'), pages: pages.length }
   } finally {
     host.remove()

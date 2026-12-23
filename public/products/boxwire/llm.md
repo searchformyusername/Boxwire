@@ -1,9 +1,9 @@
 # Boxwire diagram format, v1
 
-Boxwire (https://gitreset.dev/products/boxwire) is a browser whiteboard for system design, UML and ER diagrams. This guide is for LLMs and agents: it describes a small JSON format you can write directly, without driving the browser. The user opens or pastes your file and gets exactly the diagram you described.
+Boxwire (https://www.kushaldhakla.com/products/boxwire) is a browser whiteboard for system design, UML and ER diagrams. This guide is for LLMs and agents: it describes a small JSON format you can write directly, without driving the browser. The user opens or pastes your file and gets exactly the diagram you described.
 
-- JSON Schema: https://gitreset.dev/products/boxwire/schema.json. It's the strict check for a single file: it rejects unknown fields (which Boxwire itself only warns about and ignores) and everything that's wrong within one object. Boxwire additionally checks what a schema can't: that references point at real ids, ids are unique, content fits after sizing, and the element total stays within limits.
-- Examples: https://gitreset.dev/products/boxwire/examples/system-architecture.boxwire-diagram.json, `uml-class-diagram`, `er-schema` and `annotated-manual` (same folder, same suffix).
+- JSON Schema: https://www.kushaldhakla.com/products/boxwire/schema.json. It's the strict check for a single file: it rejects unknown fields (which Boxwire itself only warns about and ignores) and everything that's wrong within one object. Boxwire additionally checks what a schema can't: that references point at real ids, ids are unique, content fits after sizing, and the element total stays within limits.
+- Examples: https://www.kushaldhakla.com/products/boxwire/examples/system-architecture.boxwire-diagram.json, `uml-class-diagram`, `er-schema` and `annotated-manual` (same folder, same suffix).
 - Twelve interview reference designs, each with capacity declarations and presentation frames, in the same folder: `url-shortener`, `news-feed`, `chat`, `rate-limiter`, `notifications`, `web-crawler`, `typeahead`, `ride-hailing`, `video-streaming`, `payments`, `ticket-booking`, `file-sync`.
 - Boxwire reviews what a diagram declares: architecture lint, capacity propagation and a practice rubric (see [Review](#review)). To critique a user's board, ask them for its critique bundle and answer with a [patch](#agent-patches).
 
