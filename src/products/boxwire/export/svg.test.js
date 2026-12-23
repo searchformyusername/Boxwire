@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { SHAPES, makeEdge, makeNode, makeStroke } from '../core/elements.js'
 import { THEMES } from '../render/theme.js'
 import { TEMPLATES, buildTemplate } from '../templates.js'
@@ -7,12 +7,12 @@ import { createEditor } from '../editor/editor.js'
 const measure = (s) => s.length * 8
 const HEADS = ['none', 'arrow', 'open', 'triangle', 'diamond', 'diamondFilled', 'circle', 'one', 'many', 'oneMany', 'zeroMany']
 
-let renderSvgString, docText
+let renderSvgString, docText, embedFontCss
 beforeAll(async () => {
   // node has no canvas: draw.js wraps labels with the default measure, and icons build a Path2D
   globalThis.document ??= { createElement: () => ({ getContext: () => ({ font: '', measureText: (s) => ({ width: measure(s) }) }) }) }
   globalThis.Path2D ??= class Path2D {}
-  ;({ renderSvgString, docText } = await import('./svg.js'))
+  ;({ renderSvgString, docText, embedFontCss } = await import('./svg.js'))
 })
 
 /** Minimal XML well-formedness check: balanced tags, quoted attributes, escaped text. */
@@ -107,5 +107,21 @@ describe('renderSvgString', () => {
 
   it('docText covers labels and upper-cased ER flags', () => {
     expect(docText({ a: { text: 'id pk' }, b: {} })).toContain('PK')
+  })
+})
+
+describe('embedFontCss', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it("embeds the fonts the site serves itself as well as Google's", async () => {
+    const face = (family, url) => `@font-face { font-family: "${family}"; font-style: normal; font-weight: 400; src: url("${url}") format("woff2"); unicode-range: U+0-FF; }`
+    const own = { href: 'https://site.test/assets/index.css', cssRules: ['body { color: red; }', face('IBM Plex Mono', 'mono.woff2'), face('Syne', 'syne.woff2')].map((cssText) => ({ cssText })) }
+    const google = { get cssRules() { throw new Error('SecurityError') } } // a stylesheet from another origin can't be read
+    vi.stubGlobal('document', { baseURI: 'https://site.test/products/boxwire', styleSheets: [google, own] })
+    // Google now and then labels a font text/html; charset=utf-8, and the space in that would break the url()
+    vi.stubGlobal('fetch', async (url) => new Response(url.startsWith('https://fonts.googleapis.com/') ? face('Inter', 'https://fonts.gstatic.com/inter.woff2') : `bytes of ${url}`, { headers: { 'content-type': 'text/html; charset=utf-8' } }))
+    const css = await embedFontCss('id uuid')
+    expect(css.match(/font-family: "[^"]+"/g)).toEqual(['font-family: "Inter"', 'font-family: "IBM Plex Mono"'])
+    for (const url of ['https://fonts.gstatic.com/inter.woff2', 'https://site.test/assets/mono.woff2']) expect(css).toContain(`url(data:font/woff2;base64,${btoa(`bytes of ${url}`)})`)
   })
 })
