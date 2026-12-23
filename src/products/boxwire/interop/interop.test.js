@@ -59,6 +59,21 @@ describe('Mermaid flowchart subset', () => {
     expect(r.losses.some((l) => l.construct === 'statement')).toBe(false) // every line in the fixture was understood
   })
 
+  it('joins an arrow to the subgraph it names, before or after the subgraph is written (regression: a stray box)', () => {
+    const group = '  subgraph S["Sources"]\n    A\n  end\n'
+    for (const [body, from, to] of [[`${group}  S --> G`, 'S', 'G'], [`${group}  G --> S`, 'G', 'S'], [`  S --> G\n${group}`, 'S', 'G']]) {
+      const x = mermaid(body)
+      expect(x.value.nodes.map((n) => n.id).sort(), body).toEqual(['A', 'G'])
+      expect(x.value.zones, body).toEqual([{ id: 'S', label: 'Sources', contains: ['A'] }])
+      expect(x.value.edges, body).toEqual([{ from, to }])
+      expect(x.losses, body).toEqual([])
+    }
+    // a shape makes it a box of its own, and naming a group inside another one is reported, not lost
+    const both = mermaid(`${group}  S[Box] --> G`).value
+    expect([both.nodes.length, both.zones.length, both.edges]).toEqual([3, 1, [{ from: 'S', to: 'G' }]])
+    expect(lossAt(mermaid(`${group}  subgraph T\n    S\n    B\n  end`), 'nested subgraph')).toEqual([6])
+  })
+
   it('writes the loss report and the original comments into the generated source header', () => {
     for (const l of r.losses) expect(r.source).toContain(`${l.kind}: ${l.construct}`)
     expect(r.source).toContain('//   line 4:  A Mermaid flowchart that exercises the supported subset'.replace('  A', ' A'))
@@ -210,7 +225,7 @@ describe('importers never throw (reviewer P2: #1114112; raised a RangeError)', (
     return 'abcxyz09 _-[](){}<>|"\'/\\:;&.=#%@*~'[Math.floor(rnd() * 30)]
   }
   const junk = (rnd, n) => Array.from({ length: n }, () => char(rnd)).join('')
-  const MERMAID = ['a --> b', 'a[{x}] --> b', 'a(({x}))', 'a -->|{x}| b', 'a -- {x} --> b', 'a -.-> b{{{x}}}', 'subgraph s [{x}]', 'end', 'a & b --> c', 'a ==> b[({x})]', 'click a "{x}"', 'classDef c {x}', 'a@{ shape: {x} }', 'a e1@--> b', '{x}', 'a["{x}"] --> b']
+  const MERMAID = ['a --> b', 'a[{x}] --> b', 'a(({x}))', 'a -->|{x}| b', 'a -- {x} --> b', 'a -.-> b{{{x}}}', 'subgraph s [{x}]', 'end', 'a & b --> c', 'a ==> b[({x})]', 'click a "{x}"', 'classDef c {x}', 'a@{ shape: {x} }', 'a e1@--> b', 's --> a', 'b --> s', '{x}', 'a["{x}"] --> b']
   const DSL = ['a = person "{x}"', 's = softwareSystem "{x}" {', 'c = container "{x}" "{x}" "{x}" "Database"', '}', 'a -> s "{x}"', '-> c "{x}"', 'group "{x}" {', '!identifiers hierarchical', 'views {', 'systemContext s "{x}" {', 'include *', 'autoLayout {x}', 'styles {', '{x}', '"{x}', '/* {x} */', '# {x}']
 
   it('500 random Mermaid flowcharts: a result or a refusal, never an exception, and any result compiles', () => {
