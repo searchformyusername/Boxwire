@@ -316,6 +316,42 @@ describe('auto layout', () => {
   })
 })
 
+describe('zones in auto layout', () => {
+  const zoned = (nodes, edges, zones, extra) => ({ format: 'boxwire-diagram', version: 1, nodes: nodes.split(' ').map((id) => ({ id, kind: 'box' })), edges: edges.split(' ').map((e) => { const [from, to] = e.split('>'); return { from, to } }), zones: Object.entries(zones).map(([id, ids]) => ({ id, contains: ids.split(' ') })), ...extra })
+  // two flows that feed each other: laid out as one graph, `question` lands inside the other zone
+  const twoFlows = (extra) => zoned(
+    'sources text passages words meaning links question byWords byMeaning merged answer reader',
+    'sources>text text>passages passages>words passages>meaning sources>links question>byWords question>byMeaning words>byWords meaning>byMeaning byWords>merged byMeaning>merged merged>answer links>answer ask>reader',
+    { build: 'sources text passages words meaning links', ask: 'question byWords byMeaning merged answer' }, extra)
+  const at = (r) => Object.fromEntries(Object.values(r.doc).filter((e) => e.type === 'node' && e.shape !== 'zone').map((n) => [n.id, [n.x, n.y]]))
+
+  it.each([['LR', 'x', 'w'], ['TB', 'y', 'h']])('puts zones one after the other along the flow (%s), with nothing foreign inside', (direction, start, size) => {
+    const r = compile(twoFlows({ direction }))
+    expect(r.warnings).toEqual([])
+    const { build, ask, reader } = r.doc
+    expect(ask[start]).toBeGreaterThan(build[start] + build[size])
+    expect(reader[start]).toBeGreaterThan(ask[start] + ask[size]) // an edge may name the zone itself
+  })
+
+  it('leaves a drawing alone in which every zone is already clear', () => {
+    const v = zoned('a b c d', 'a>b b>c c>d', { left: 'a b', right: 'c d' })
+    expect(at(compile(v))).toEqual(at(compile({ ...v, zones: [] })))
+  })
+
+  it('still moves only the node that is pinned', () => {
+    const free = at(compile(twoFlows())), pinned = at(compile(twoFlows({ positions: { text: { x: 5000, y: 5000 } } })))
+    expect(pinned).toEqual({ ...free, text: [5000, 5000] })
+  })
+
+  it('cannot keep zones apart that share a node, and says so', () => {
+    const v = twoFlows()
+    v.zones[1].contains.push('text')
+    const r = compile(v)
+    expect(r.warnings.map((w) => w.path)).toEqual(['zones[0]', 'zones[1]'])
+    expect(at(r)).toEqual(at(compile({ ...v, zones: [], edges: v.edges.filter((e) => e.from !== 'ask') })))
+  })
+})
+
 describe('JSON Schema stays in sync with the compiler', () => {
   const schema = JSON.parse(readFileSync(new URL('../../../../public/products/boxwire/schema.json', import.meta.url), 'utf8'))
   const defs = schema.$defs

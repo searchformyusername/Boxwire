@@ -23,7 +23,7 @@ import { fitNode, makeEdge, makeNode, makeStroke } from '../core/elements.js'
 import { LIMITS as BOARD, isSafeId, validateBoard } from '../core/validate.js'
 import { measureText } from '../core/text.js'
 import { levenshteinDistance } from '../../../utils/commandSuggestions.js'
-import { layeredLayout } from './layout.js'
+import { groupedLayout, layeredLayout } from './layout.js'
 
 const STYLE_FIELDS = ['color', 'fill', 'dash', 'crossed', 'textSize', 'font', 'align']
 const FIELDS = {
@@ -483,26 +483,37 @@ export function compileDiagram(input, { measure = measureText } = {}) {
     built.set(n.id, el)
   })
   if (d.errors.length) return fail()
+  // A zone wraps its members (members never move); a stray is a node inside it that isn't one of them.
+  const zoneRect = (z) => {
+    const members = z.contains.map((m) => built.get(m))
+    return {
+      x0: Math.min(...members.map((m) => m.x)) - z.padding, y0: Math.min(...members.map((m) => m.y)) - z.padding - ZONE_LABEL_SPACE,
+      x1: Math.max(...members.map((m) => m.x + m.w)) + z.padding, y1: Math.max(...members.map((m) => m.y + m.h)) + z.padding,
+    }
+  }
+  const straysIn = (z, { x0, y0, x1, y1 } = zoneRect(z)) => [...built.values()].filter((n) => !z.contains.includes(n.id) && n.x < x1 && n.x + n.w > x0 && n.y < y1 && n.y + n.h > y0)
   if (!manual) {
-    const flow = edges.filter((e) => e.from.id && e.to.id && nodeIds.has(e.from.id) && nodeIds.has(e.to.id))
+    const flow = edges.filter((e) => e.from.id && e.to.id)
       .map((e) => (PARENT_POINTING.has(e.kind) ? { from: e.to.id, to: e.from.id } : { from: e.from.id, to: e.to.id }))
     const minRank = new Map(nodes.filter((n) => n.rank !== undefined).map((n) => [n.id, n.rank]))
-    const at = layeredLayout([...built.values()], flow, { direction, minRank })
-    for (const [id, p] of at) built.set(id, { ...built.get(id), ...p })
+    const place = (at) => { for (const [id, p] of at) built.set(id, { ...built.get(id), ...p }) }
+    place(layeredLayout([...built.values()], flow.filter((e) => nodeIds.has(e.from) && nodeIds.has(e.to)), { direction, minRank }))
+    // zones that came out tangled are kept apart, which takes zones without a common node
+    const grouped = zones.flatMap((z) => z.contains)
+    if (zones.some((z) => straysIn(z).length) && new Set(grouped).size === grouped.length) {
+      place(groupedLayout([...built.values()], flow, zones.map((z) => ({ ...z, top: ZONE_LABEL_SPACE })), { direction, minRank }))
+    }
     // pins apply after layout, so pinning one node never moves the others
     for (const n of nodes) if (n.pin) built.set(n.id, { ...built.get(n.id), x: n.pin.x, y: n.pin.y })
   }
 
-  // Zones wrap their members (members never move); in auto layout warn if a non-member lands inside.
   const zoneEls = zones.map((z, i) => {
-    const members = z.contains.map((m) => built.get(m))
-    const x0 = Math.min(...members.map((m) => m.x)) - z.padding, y0 = Math.min(...members.map((m) => m.y)) - z.padding - ZONE_LABEL_SPACE
-    const x1 = Math.max(...members.map((m) => m.x + m.w)) + z.padding, y1 = Math.max(...members.map((m) => m.y + m.h)) + z.padding
+    const rect = zoneRect(z), { x0, y0, x1, y1 } = rect
     const props = { text: z.label, ...(z.color && { color: z.color }), ...(z.trust && { trust: z.trust }), members: [...z.contains].sort() }
     const el = { ...makeNode('zone', Math.round(x0), Math.round(y0), props), id: z.id, w: Math.round(x1 - x0), h: Math.round(y1 - y0), z: -1000 + i }
     if (el.w > LIMITS.maxSize * 4 || el.h > LIMITS.maxSize * 4) d.error(`zones[${i}]`, 'its members are spread too far apart.')
-    const strays = [...built.values()].filter((n) => !z.contains.includes(n.id) && n.x < x1 && n.x + n.w > x0 && n.y < y1 && n.y + n.h > y0)
-    if (strays.length) d.warn(`zones[${i}]`, `overlaps ${strays.map((n) => `"${n.id}"`).join(', ')}, which ${strays.length > 1 ? 'are' : 'is'} not in "contains".${manual ? '' : ' Auto layout ignores zones; use "layout": "manual" for exact grouping.'}`)
+    const strays = straysIn(z, rect)
+    if (strays.length) d.warn(`zones[${i}]`, `overlaps ${strays.map((n) => `"${n.id}"`).join(', ')}, which ${strays.length > 1 ? 'are' : 'is'} not in "contains".${manual ? '' : ' Auto layout can\'t keep zones apart that share a node, or make room for one pinned in "positions"; use "layout": "manual" for exact grouping.'}`)
     return el
   })
   if (d.errors.length) return fail()

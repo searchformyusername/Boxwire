@@ -186,7 +186,7 @@ A zone is a labelled, dashed boundary drawn behind a group of nodes, such as a r
 { "id": "vpc", "label": "us-east-1", "contains": ["api", "db"], "color": "slate", "padding": 32 }
 ```
 
-Add `"trust": "public" | "internal" | "restricted" | "sensitive"` to declare a trust boundary for [rules](#change-review). Boxwire sizes the zone to wrap its members and never moves them. Zones contain nodes, not other zones. Auto layout doesn't keep a zone's members together, so if a non-member ends up inside the boundary you get a warning; when grouping must be exact, use manual layout. Edges may start or end at a zone id.
+Add `"trust": "public" | "internal" | "restricted" | "sensitive"` to declare a trust boundary for [rules](#change-review). Boxwire sizes the zone to wrap its members and never moves them. Zones contain nodes, not other zones. Auto layout keeps zones apart, each with its own members inside. It can't do that for zones that share a node, or around a node pinned in `positions`: if a non-member ends up inside the boundary you get a warning, and manual layout gives you exact grouping. Edges may start or end at a zone id.
 
 ## Edges
 
