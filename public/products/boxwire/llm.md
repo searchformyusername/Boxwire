@@ -12,6 +12,7 @@ Boxwire (https://www.kushaldhakla.com/products/boxwire) is a browser whiteboard 
 1. Save your output as a file ending in `.boxwire-diagram.json` (any `.json` works).
 2. In Boxwire, open the Boards menu (the chevron beside the board name) and choose **Open file (board or AI diagram)…**. The diagram opens as a new board, so nothing the user already has is replaced.
 3. Alternatively, the user can copy your JSON and paste it onto an open board with ⌘V / Ctrl+V. It's placed beside whatever is already on the board, as one undoable step.
+4. A link can carry the diagram, for example beside its picture in a README: `https://www.kushaldhakla.com/products/boxwire#diagram=<data>`, where `<data>` is the file's text compressed with raw DEFLATE and written in base64url. In Node: `require('node:zlib').deflateRawSync(text).toString('base64url')`. It opens as a new board, or as the board it became last time while that is unchanged. Browsers don't send the part after `#` to a server, but anyone who has the link has the diagram.
 
 If anything is wrong, Boxwire shows a list of problems with JSON paths (for example `nodes[3].kind: unknown kind "servce". Did you mean "service"?`) and a **Copy problems** button. When the user pastes that list back to you, fix exactly those paths. A file with any error imports nothing; warnings mean the named fields were ignored.
 
